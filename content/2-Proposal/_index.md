@@ -68,13 +68,13 @@ Online payment gateways, product recommendations, analytics, and migrating the d
 
 ![Student Market AWS architecture](/images/2-Proposal/architecture.png)
 
-Account-level services: AWS CloudTrail (management events in all Regions), IAM Access Analyzer, AWS Budgets, and Cost Explorer. All AWS resources are defined with AWS SAM/CloudFormation in the `ap-southeast-1` Region, except the WAF web ACL, which must be created in `us-east-1`.
+Account-level services: AWS CloudTrail (management events in all Regions), IAM Access Analyzer, AWS Budgets, and Cost Explorer. All AWS resources are defined with AWS SAM/CloudFormation in the Asia Pacific (Singapore) Region, except the WAF web ACL, which must be created in US East (N. Virginia).
 
 #### API Request Flow
 
 1. The user opens the static Next.js application hosted on Vercel.
-2. The frontend calls the API through CloudFront (`/api/*`), where AWS WAF applies rate limiting and managed rules.
-3. CloudFront forwards the request to API Gateway with a secret `X-Origin-Verify` header; requests that call API Gateway directly are rejected with 403.
+2. The frontend calls the API through CloudFront, where AWS WAF applies rate limiting and managed rules.
+3. CloudFront forwards the request to API Gateway with a secret origin-verification header; requests that call API Gateway directly are rejected with 403.
 4. API Gateway invokes the ASP.NET Core API as an on-demand Lambda function.
 5. At cold start the API loads its secrets from SSM Parameter Store; it then validates the request, verifies the JWT, checks ownership, and reads or writes PostgreSQL through Entity Framework Core and the Supabase transaction pooler.
 6. Logs and operational metrics are sent to CloudWatch; alarms notify the team by email through SNS.
@@ -99,8 +99,8 @@ HTTP API is suitable because the application needs REST/JSON routing and JWT-bea
 | Web interface | Next.js 16, React 19, TypeScript | Responsive marketplace interface |
 | UI and state | Tailwind CSS, shadcn/ui, TanStack Query, Zustand | UI, server state, and client state |
 | Frontend hosting | Vercel (Hobby) | Static hosting, HTTPS, and Git-based deployments |
-| Edge and CDN | Amazon CloudFront with OAC | Image delivery, `/api/*` and `/hubs/*` routing |
-| Web protection | AWS WAF | Per-IP rate limit on `/api`, IP reputation, common rule set, known bad inputs |
+| Edge and CDN | Amazon CloudFront with OAC | Image delivery, API and realtime hub routing |
+| Web protection | AWS WAF | Per-IP rate limit on API calls, IP reputation, common rule set, known bad inputs |
 | Public API | Amazon API Gateway HTTP API | HTTPS entry point, routing, CORS, and throttling |
 | Backend | ASP.NET Core 8 on AWS Lambda | Authentication, validation, marketplace logic, ownership, and presigning |
 | Relational data | Supabase PostgreSQL (Free, Singapore) | Users, products, transactions, messages, and reports |
@@ -112,8 +112,8 @@ HTTP API is suitable because the application needs REST/JSON routing and JWT-bea
 | Alerting | Amazon SNS | Email notifications from CloudWatch alarms |
 | Observability | Amazon CloudWatch | Logs, metrics, retention, and alarms |
 | Audit and access | AWS CloudTrail, IAM, IAM Access Analyzer | Audit trail, least-privilege roles, external-access findings |
-| Realtime chat (optional) | Amazon ECS Fargate, Application Load Balancer | SignalR hub `/hubs/chat` on one ARM64 task |
-| Container build (optional) | AWS CodeBuild, Amazon ECR | Build the `linux/arm64` API image on AWS and store it |
+| Realtime chat (optional) | Amazon ECS Fargate, Application Load Balancer | SignalR chat hub on one ARM64 task |
+| Container build (optional) | AWS CodeBuild, Amazon ECR | Build the ARM64 Linux API image on AWS and store it |
 | Infrastructure as Code | AWS SAM and CloudFormation | Repeatable stacks: media pipeline, API, edge WAF, realtime, build |
 | Cost control | AWS Budgets, Cost Explorer | Track spending against the available credit |
 | Local AWS emulation | LocalStack | Low-cost testing of S3 and the image pipeline |
@@ -126,8 +126,8 @@ The relational model includes ApplicationUser, Category, Item, ItemImage, Favori
 
 - Separate the deployment identity from Lambda runtime roles in accordance with least privilege; each Lambda has its own role.
 - Protect seller operations with JWTs; the backend obtains the user ID from the verified token.
-- Store secrets only in SSM Parameter Store as SecureString (KMS); never in source control, templates, or `appsettings`.
-- Expose the API only through CloudFront + WAF; the backend rejects `/api` calls without the correct `X-Origin-Verify` header.
+- Store secrets only in SSM Parameter Store as SecureString (KMS); never in source control, templates, or app configuration files.
+- Expose the API only through CloudFront + WAF; the backend rejects API calls without the correct origin-verification header.
 - Keep S3 buckets private, encrypted, protected by Block Public Access, and configured with ACLs disabled.
 - Restrict presigned uploads by expiration time, object key, content type, and file size.
 - Allow CloudFront OAC to read only processed images.
@@ -150,9 +150,9 @@ The relational model includes ApplicationUser, Category, Item, ItemImage, Favori
 
 ### 9. Budget Estimation
 
-The project is a course project funded by **$170 of AWS credit** on the AWS Free account plan; the `AWS-FreeTier-Budget` budget ($10/month) sends email alerts. Hosting the frontend on Vercel Hobby and PostgreSQL on Supabase Free removes the largest fixed costs (Amplify and Amazon RDS), so the AWS bill comes mostly from AWS WAF and, on demo days, the optional realtime stack.
+The project is a course project funded by **$170 of AWS credit** on the AWS Free account plan; a $10/month AWS budget sends email alerts. Hosting the frontend on Vercel Hobby and PostgreSQL on Supabase Free removes the largest fixed costs (Amplify and Amazon RDS), so the AWS bill comes mostly from AWS WAF and, on demo days, the optional realtime stack.
 
-Prices are on-demand USD for `ap-southeast-1` (Singapore); AWS WAF for CloudFront is billed globally (`us-east-1`). Unit prices were cross-checked against the project's actual Cost Explorer data from November 2026.
+Prices are on-demand USD for the Asia Pacific (Singapore) Region; AWS WAF for CloudFront is billed globally (US East, N. Virginia). Unit prices were cross-checked against the project's actual Cost Explorer data from November 2026.
 
 #### Usage Assumptions (Demo Scale)
 
@@ -171,8 +171,8 @@ Prices are on-demand USD for `ap-southeast-1` (Singapore); AWS WAF for CloudFron
 | AWS WAF | 1 web ACL + 4 rules (rate limit, IP reputation, common rule set, known bad inputs) | $5/web ACL + $1/rule + $0.60/million requests | **~$9.00** |
 | AWS Lambda | API (.NET 8, 1,024 MB, 30 s timeout) and ImageProcessor (1,024 MB, 60 s) | $0.20/million requests + $0.0000166667/GB-second; 1M requests and 400,000 GB-seconds free each month | ~$0.00 |
 | Amazon API Gateway | HTTP API, reached only through CloudFront | ~$1.33/million requests | ~$0.01–0.07 |
-| Amazon S3 | Media bucket (`raw/`, `processed/`), audit-log bucket, versioning with 30-day noncurrent retention | $0.025/GB-month; $0.005 per 1,000 PUT requests | ~$0.05–0.10 |
-| Amazon CloudFront | Images and `/api/*` behavior, `PriceClass_200` | 1 TB transfer and 10M requests free each month | $0.00 |
+| Amazon S3 | Media bucket (raw and processed images), audit-log bucket, versioning with 30-day noncurrent retention | $0.025/GB-month; $0.005 per 1,000 PUT requests | ~$0.05–0.10 |
+| Amazon CloudFront | Images and API behavior, price class 200 | 1 TB transfer and 10M requests free each month | $0.00 |
 | Amazon SQS, Amazon SNS | Image-processing dead-letter queue; alarm topic | 1M requests free each month | $0.00 |
 | Amazon CloudWatch | Log groups (14 days) and 7 alarms | 5 GB logs and 10 alarms free | $0.00 |
 | AWS Systems Manager Parameter Store, AWS KMS | Standard SecureString parameters encrypted with the AWS managed key | Standard parameters free; 20,000 KMS requests free | $0.00 |
@@ -191,7 +191,7 @@ Prices are on-demand USD for `ap-southeast-1` (Singapore); AWS WAF for CloudFron
 | CloudWatch Logs, alarm | Task logs, 1 alarm | Within free allowance | ~$0.00 | ~$0.00 |
 | **Realtime total** | | | **~$1.26** | **~$38.40** |
 
-The stack is deployed with `deploy.ps1 -Only realtime` before a demo and removed with `teardown.ps1 -Only realtime` afterwards; while it is off, chat falls back to REST.
+The stack is deployed with the deployment script before a demo and removed with the teardown script afterwards; while it is off, chat falls back to REST.
 
 #### Total Monthly Cost of the Current Deployment
 
@@ -215,7 +215,7 @@ Realtime chat is about 80% of the total. Tearing it down when not demonstrating 
 | Baseline only (realtime off) | ~$9.5 | ~17 months; the Free plan's validity period ends first |
 | Baseline + realtime on 5 demo days | ~$16 | ~10 months |
 | Baseline + realtime running 24/7 | ~$48 | ~3.5 months |
-| Optional: database on Amazon RDS `db.t4g.micro`, Single-AZ, 20 GB gp3 (instead of Supabase) | +$20–28 | Not needed for the current phase |
+| Optional: database on Amazon RDS db.t4g.micro, Single-AZ, 20 GB gp3 (instead of Supabase) | +$20–28 | Not needed for the current phase |
 | Vercel Hobby, Supabase Free | $0 | — |
 
 #### Actual Spending (AWS Cost Explorer)
@@ -229,7 +229,7 @@ Daily spending was ~$0.30/day with only WAF running (17–22 November) and ~$1.5
 
 #### Cost Controls
 
-- AWS Budgets ($10/month) and Cost Explorer reviews; the `Project=StudentMarket` tag on resources.
+- AWS Budgets ($10/month) and Cost Explorer reviews; a project cost-allocation tag on all resources.
 - No NAT Gateway, no RDS, no EC2 and no Lambda in a VPC in the default deployment.
 - Daily development on LocalStack instead of redeploying to AWS for every change.
 - Short log retention, S3 lifecycle rules for noncurrent versions, and CloudFront free allowances for image delivery.
@@ -248,8 +248,8 @@ Credits are a temporary discount rather than a long-term operating budget. If th
 | Malicious image uploads | High | Presigned constraints, MIME/magic-byte checks, limits, re-encoding, and private raw storage |
 | Duplicate or failed events | Medium | Idempotent object keys, deterministic output paths, retries, alarms, and SQS |
 | Unexpected costs | Medium | Budgets, alarms, lifecycle rules, log retention, and turning off the realtime stack |
-| Database interruption (Supabase Free pauses after 7 idle days, no restorable backups) | High | Restore before demos, scheduled access, and regular `pg_dump` backups |
-| Runtime end of support (`dotnet8`) | Medium | Plan migration to the `dotnet10` Lambda runtime |
+| Database interruption (Supabase Free pauses after 7 idle days, no restorable backups) | High | Restore before demos, scheduled access, and regular database dumps |
+| Runtime end of support (.NET 8) | Medium | Plan migration to the .NET 10 Lambda runtime |
 | Excessive scope expansion | Medium | Separate core features from future features and define acceptance criteria |
 
 ### 11. Current Implementation Status
@@ -264,7 +264,7 @@ The project is deployed to production:
 - optional realtime chat stack (ALB + ECS Fargate, image built by CodeBuild into ECR);
 - SAM/CloudFormation templates, LocalStack setup, automated backend tests, and frontend lint/typecheck/static export.
 
-Remaining work: end-to-end testing with real accounts (Google sign-in, image listings, two-user realtime chat), fixing vulnerabilities reported by the ECR image scan, and migrating to the `dotnet10` Lambda runtime.
+Remaining work: end-to-end testing with real accounts (Google sign-in, image listings, two-user realtime chat), fixing vulnerabilities reported by the ECR image scan, and migrating to the .NET 10 Lambda runtime.
 
 ### 12. Expected Outcomes
 

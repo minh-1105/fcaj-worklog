@@ -68,13 +68,13 @@ Cổng thanh toán trực tuyến, đề xuất sản phẩm, analytics và chuy
 
 ![Kiến trúc AWS của Student Market](/images/2-Proposal/architecture.png)
 
-Dịch vụ cấp tài khoản: AWS CloudTrail (management events ở mọi Region), IAM Access Analyzer, AWS Budgets và Cost Explorer. Toàn bộ tài nguyên AWS được định nghĩa bằng AWS SAM/CloudFormation ở Region `ap-southeast-1`, trừ web ACL của WAF bắt buộc tạo ở `us-east-1`.
+Dịch vụ cấp tài khoản: AWS CloudTrail (management events ở mọi Region), IAM Access Analyzer, AWS Budgets và Cost Explorer. Toàn bộ tài nguyên AWS được định nghĩa bằng AWS SAM/CloudFormation ở Region Asia Pacific (Singapore), trừ web ACL của WAF bắt buộc tạo ở US East (N. Virginia).
 
 #### Luồng gọi API
 
 1. Người dùng mở ứng dụng Next.js static được host trên Vercel.
-2. Frontend gọi API qua CloudFront (`/api/*`), nơi AWS WAF áp dụng giới hạn tần suất và managed rule.
-3. CloudFront chuyển request tới API Gateway kèm header bí mật `X-Origin-Verify`; request gọi thẳng API Gateway bị từ chối với mã 403.
+2. Frontend gọi API qua CloudFront, nơi AWS WAF áp dụng giới hạn tần suất và managed rule.
+3. CloudFront chuyển request tới API Gateway kèm header xác thực origin bí mật; request gọi thẳng API Gateway bị từ chối với mã 403.
 4. API Gateway kích hoạt ASP.NET Core API dưới dạng Lambda on-demand.
 5. Khi cold start, API nạp secret từ SSM Parameter Store; sau đó validate request, xác minh JWT, kiểm tra quyền sở hữu và đọc/ghi PostgreSQL qua Entity Framework Core và transaction pooler của Supabase.
 6. Log và operational metric được gửi tới CloudWatch; alarm gửi email cho nhóm qua SNS.
@@ -99,8 +99,8 @@ HTTP API phù hợp vì ứng dụng cần REST/JSON routing và request mang JW
 | Giao diện web | Next.js 16, React 19, TypeScript | Giao diện marketplace responsive |
 | UI và state | Tailwind CSS, shadcn/ui, TanStack Query, Zustand | UI, server state và client state |
 | Host frontend | Vercel (Hobby) | Static hosting, HTTPS và deploy theo Git |
-| Edge và CDN | Amazon CloudFront với OAC | Phân phối ảnh, định tuyến `/api/*` và `/hubs/*` |
-| Bảo vệ web | AWS WAF | Giới hạn tần suất `/api` theo IP, IP reputation, common rule set, known bad inputs |
+| Edge và CDN | Amazon CloudFront với OAC | Phân phối ảnh, định tuyến API và hub realtime |
+| Bảo vệ web | AWS WAF | Giới hạn tần suất API theo IP, IP reputation, common rule set, known bad inputs |
 | Public API | Amazon API Gateway HTTP API | HTTPS entry point, routing, CORS và throttling |
 | Backend | ASP.NET Core 8 trên AWS Lambda | Xác thực, validation, nghiệp vụ marketplace, ownership và presigning |
 | Dữ liệu quan hệ | Supabase PostgreSQL (Free, Singapore) | Người dùng, sản phẩm, giao dịch, tin nhắn và báo cáo |
@@ -112,8 +112,8 @@ HTTP API phù hợp vì ứng dụng cần REST/JSON routing và request mang JW
 | Cảnh báo | Amazon SNS | Gửi email từ CloudWatch alarm |
 | Quan sát | Amazon CloudWatch | Log, metric, retention và alarm |
 | Audit và quyền | AWS CloudTrail, IAM, IAM Access Analyzer | Audit trail, role least privilege, phát hiện truy cập từ bên ngoài |
-| Chat realtime (tùy chọn) | Amazon ECS Fargate, Application Load Balancer | Hub SignalR `/hubs/chat` trên một task ARM64 |
-| Build container (tùy chọn) | AWS CodeBuild, Amazon ECR | Build image API `linux/arm64` trên AWS và lưu trữ |
+| Chat realtime (tùy chọn) | Amazon ECS Fargate, Application Load Balancer | Hub chat SignalR trên một task ARM64 |
+| Build container (tùy chọn) | AWS CodeBuild, Amazon ECR | Build image API Linux ARM64 trên AWS và lưu trữ |
 | Infrastructure as Code | AWS SAM và CloudFormation | Các stack lặp lại được: media pipeline, API, edge WAF, realtime, build |
 | Kiểm soát chi phí | AWS Budgets, Cost Explorer | Theo dõi chi tiêu trên credit hiện có |
 | Giả lập AWS local | LocalStack | Kiểm thử S3 và image pipeline với chi phí thấp |
@@ -126,8 +126,8 @@ Relational model gồm ApplicationUser, Category, Item, ItemImage, Favorite, Exc
 
 - Tách deployment identity khỏi Lambda runtime role theo least privilege; mỗi Lambda có role riêng.
 - JWT bảo vệ thao tác của người bán; backend lấy user ID từ token đã xác minh.
-- Secret chỉ lưu trong SSM Parameter Store dạng SecureString (KMS); không nằm trong source, template hay `appsettings`.
-- API chỉ được truy cập qua CloudFront + WAF; backend từ chối `/api` không có header `X-Origin-Verify` đúng.
+- Secret chỉ lưu trong SSM Parameter Store dạng SecureString (KMS); không nằm trong source, template hay file cấu hình ứng dụng.
+- API chỉ được truy cập qua CloudFront + WAF; backend từ chối request API không có header xác thực origin đúng.
 - S3 bucket là private, có mã hóa, Block Public Access và tắt ACL.
 - Presigned upload giới hạn thời hạn, object key, content type và kích thước.
 - CloudFront OAC chỉ đọc ảnh processed.
@@ -150,9 +150,9 @@ Relational model gồm ApplicationUser, Category, Item, ItemImage, Favorite, Exc
 
 ### 9. Ước tính ngân sách
 
-Dự án là đồ án môn học, dùng **$170 credit AWS** trên gói tài khoản AWS Free; budget `AWS-FreeTier-Budget` ($10/tháng) gửi email cảnh báo. Việc host frontend trên Vercel Hobby và PostgreSQL trên Supabase Free loại bỏ các khoản cố định lớn nhất (Amplify và Amazon RDS), nên hóa đơn AWS chủ yếu đến từ AWS WAF và, vào các ngày demo, stack realtime tùy chọn.
+Dự án là đồ án môn học, dùng **$170 credit AWS** trên gói tài khoản AWS Free; một AWS budget $10/tháng gửi email cảnh báo. Việc host frontend trên Vercel Hobby và PostgreSQL trên Supabase Free loại bỏ các khoản cố định lớn nhất (Amplify và Amazon RDS), nên hóa đơn AWS chủ yếu đến từ AWS WAF và, vào các ngày demo, stack realtime tùy chọn.
 
-Giá dưới đây là giá on-demand (USD) tại `ap-southeast-1` (Singapore); AWS WAF cho CloudFront tính phí toàn cầu (`us-east-1`). Đơn giá đã được đối chiếu với dữ liệu Cost Explorer thực tế của dự án trong tháng 11/2026.
+Giá dưới đây là giá on-demand (USD) tại Region Asia Pacific (Singapore); AWS WAF cho CloudFront tính phí toàn cầu (US East, N. Virginia). Đơn giá đã được đối chiếu với dữ liệu Cost Explorer thực tế của dự án trong tháng 11/2026.
 
 #### Giả định mức sử dụng (quy mô demo)
 
@@ -171,8 +171,8 @@ Giá dưới đây là giá on-demand (USD) tại `ap-southeast-1` (Singapore); 
 | AWS WAF | 1 web ACL + 4 rule (rate limit, IP reputation, common rule set, known bad inputs) | $5/web ACL + $1/rule + $0,60/triệu request | **~$9,00** |
 | AWS Lambda | API (.NET 8, 1.024 MB, timeout 30 s) và ImageProcessor (1.024 MB, 60 s) | $0,20/triệu request + $0,0000166667/GB-giây; miễn phí 1 triệu request và 400.000 GB-giây mỗi tháng | ~$0,00 |
 | Amazon API Gateway | HTTP API, chỉ nhận request qua CloudFront | ~$1,33/triệu request | ~$0,01–0,07 |
-| Amazon S3 | Bucket ảnh (`raw/`, `processed/`), bucket audit log, versioning giữ bản cũ 30 ngày | $0,025/GB-tháng; $0,005/1.000 request PUT | ~$0,05–0,10 |
-| Amazon CloudFront | Phân phối ảnh và behavior `/api/*`, `PriceClass_200` | Miễn phí 1 TB truyền dữ liệu và 10 triệu request mỗi tháng | $0,00 |
+| Amazon S3 | Bucket ảnh (ảnh gốc và ảnh đã xử lý), bucket audit log, versioning giữ bản cũ 30 ngày | $0,025/GB-tháng; $0,005/1.000 request PUT | ~$0,05–0,10 |
+| Amazon CloudFront | Phân phối ảnh và behavior API, price class 200 | Miễn phí 1 TB truyền dữ liệu và 10 triệu request mỗi tháng | $0,00 |
 | Amazon SQS, Amazon SNS | Hàng đợi lỗi xử lý ảnh; topic cảnh báo | Miễn phí 1 triệu request mỗi tháng | $0,00 |
 | Amazon CloudWatch | Log group (14 ngày) và 7 alarm | Miễn phí 5 GB log và 10 alarm | $0,00 |
 | AWS Systems Manager Parameter Store, AWS KMS | Tham số SecureString standard, mã hóa bằng AWS managed key | Tham số standard miễn phí; miễn phí 20.000 request KMS | $0,00 |
@@ -191,7 +191,7 @@ Giá dưới đây là giá on-demand (USD) tại `ap-southeast-1` (Singapore); 
 | CloudWatch Logs, alarm | Log của task, 1 alarm | Trong mức miễn phí | ~$0,00 | ~$0,00 |
 | **Tổng stack realtime** | | | **~$1,26** | **~$38,40** |
 
-Stack được bật bằng `deploy.ps1 -Only realtime` trước buổi demo và gỡ bằng `teardown.ps1 -Only realtime` ngay sau đó; khi tắt, chat tự chuyển sang REST.
+Stack được bật bằng script triển khai trước buổi demo và gỡ bằng script teardown ngay sau đó; khi tắt, chat tự chuyển sang REST.
 
 #### Tổng chi phí hằng tháng của hệ thống hiện tại
 
@@ -215,7 +215,7 @@ Chat realtime chiếm khoảng 80% tổng chi phí. Gỡ stack này khi không d
 | Chỉ chi phí cơ bản (tắt realtime) | ~$9,5 | ~17 tháng; thời hạn của gói Free sẽ hết trước |
 | Cơ bản + bật realtime 5 ngày demo | ~$16 | ~10 tháng |
 | Cơ bản + realtime chạy 24/7 | ~$48 | ~3,5 tháng |
-| Tùy chọn: database trên Amazon RDS `db.t4g.micro`, Single-AZ, 20 GB gp3 (thay cho Supabase) | +$20–28 | Chưa cần ở giai đoạn hiện tại |
+| Tùy chọn: database trên Amazon RDS db.t4g.micro, Single-AZ, 20 GB gp3 (thay cho Supabase) | +$20–28 | Chưa cần ở giai đoạn hiện tại |
 | Vercel Hobby, Supabase Free | $0 | — |
 
 #### Chi phí thực tế (AWS Cost Explorer)
@@ -229,7 +229,7 @@ Chi phí theo ngày khoảng $0,30/ngày khi chỉ có WAF (17–22/11) và kho�
 
 #### Biện pháp kiểm soát chi phí
 
-- AWS Budgets ($10/tháng) và theo dõi Cost Explorer; gắn tag `Project=StudentMarket` cho tài nguyên.
+- AWS Budgets ($10/tháng) và theo dõi Cost Explorer; gắn tag phân bổ chi phí của dự án cho mọi tài nguyên.
 - Bản triển khai mặc định không dùng NAT Gateway, RDS, EC2 và không đưa Lambda vào VPC.
 - Phát triển hằng ngày bằng LocalStack thay vì deploy lên AWS cho từng thay đổi.
 - Log retention ngắn, S3 lifecycle cho bản cũ (noncurrent version), tận dụng mức miễn phí của CloudFront khi phân phối ảnh.
@@ -248,8 +248,8 @@ Credit chỉ là giảm giá tạm thời, không phải ngân sách vận hành
 | Upload ảnh độc hại | Cao | Presigned constraint, MIME/magic-byte check, limit, re-encode và raw storage private |
 | Event trùng hoặc thất bại | Trung bình | Object key idempotent, output path xác định, retry, alarm và SQS |
 | Chi phí ngoài dự kiến | Trung bình | Budget, alarm, lifecycle, log retention và tắt stack realtime |
-| Database gián đoạn (Supabase Free tạm dừng sau 7 ngày không truy cập, không có backup khôi phục được) | Cao | Restore trước buổi demo, truy cập định kỳ và `pg_dump` thường xuyên |
-| Runtime hết hỗ trợ (`dotnet8`) | Trung bình | Lên kế hoạch chuyển sang Lambda runtime `dotnet10` |
+| Database gián đoạn (Supabase Free tạm dừng sau 7 ngày không truy cập, không có backup khôi phục được) | Cao | Restore trước buổi demo, truy cập định kỳ và sao lưu database thường xuyên |
+| Runtime hết hỗ trợ (.NET 8) | Trung bình | Lên kế hoạch chuyển sang Lambda runtime .NET 10 |
 | Mở rộng phạm vi quá mức | Trung bình | Tách chức năng chính khỏi future feature và xác định acceptance criteria |
 
 ### 11. Trạng thái triển khai hiện tại
@@ -264,7 +264,7 @@ Dự án đã được deploy lên production:
 - stack chat realtime tùy chọn (ALB + ECS Fargate, image build bằng CodeBuild lưu vào ECR);
 - template SAM/CloudFormation, LocalStack, automated test cho backend và lint/typecheck/static export cho frontend.
 
-Việc còn lại: kiểm thử end-to-end bằng tài khoản thật (đăng nhập Google, đăng tin có ảnh, chat realtime giữa hai tài khoản), xử lý lỗ hổng từ kết quả scan image trên ECR và chuyển sang Lambda runtime `dotnet10`.
+Việc còn lại: kiểm thử end-to-end bằng tài khoản thật (đăng nhập Google, đăng tin có ảnh, chat realtime giữa hai tài khoản), xử lý lỗ hổng từ kết quả scan image trên ECR và chuyển sang Lambda runtime .NET 10.
 
 ### 12. Kết quả kỳ vọng
 
