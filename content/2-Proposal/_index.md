@@ -150,17 +150,92 @@ The relational model includes ApplicationUser, Category, Item, ItemImage, Favori
 
 ### 9. Budget Estimation
 
-The project is a course project funded by **$170 of AWS credit** on the AWS Free account plan; an AWS Budget of $10/month tracks spending. Moving frontend hosting to Vercel and PostgreSQL to Supabase removes the largest fixed costs (Amplify and RDS).
+The project is a course project funded by **$170 of AWS credit** on the AWS Free account plan; the `AWS-FreeTier-Budget` budget ($10/month) sends email alerts. Hosting the frontend on Vercel Hobby and PostgreSQL on Supabase Free removes the largest fixed costs (Amplify and Amazon RDS), so the AWS bill comes mostly from AWS WAF and, on demo days, the optional realtime stack.
 
-| Item | Estimated cost |
+Prices are on-demand USD for `ap-southeast-1` (Singapore); AWS WAF for CloudFront is billed globally (`us-east-1`). Unit prices were cross-checked against the project's actual Cost Explorer data from November 2026.
+
+#### Usage Assumptions (Demo Scale)
+
+| Metric | Assumed monthly volume |
 |---|---|
-| Lambda, API Gateway, S3, CloudFront, SQS, SNS, CloudWatch, SSM (standard parameters) | ~$0–3/month, mostly within free allowances |
-| AWS WAF (1 web ACL, 4 rules; the CloudFront Free plan is not available on the Free account plan) | ~$9/month |
-| CloudTrail (single trail, management events) | Free |
-| Optional realtime stack (ALB + Fargate + public IPv4) | ~$1.3/day, charged only on days it is enabled for demos |
-| Vercel Hobby, Supabase Free | $0 |
+| Active users | ~200 students |
+| API requests (CloudFront → API Gateway → Lambda) | ~10,000–50,000 |
+| Image uploads | ~2,000 images (raw + 2 WebP variants, ~1 GB stored) |
+| CloudFront data transfer | < 10 GB |
+| CloudWatch Logs ingested | < 1 GB (14-day retention) |
 
-Costs are further reduced through LocalStack, short log-retention periods, S3 lifecycle rules, resource tags, AWS Budgets, and tearing down the realtime stack when not in use. Credits are temporary discounts, not a long-term operating budget; if the course requires everything on AWS, the database can move to Amazon RDS by changing only the connection string and VPC parameters.
+#### Baseline Monthly Cost (Always-On Services)
+
+| Service | Configuration | Unit price | Estimated cost/month |
+|---|---|---|---:|
+| AWS WAF | 1 web ACL + 4 rules (rate limit, IP reputation, common rule set, known bad inputs) | $5/web ACL + $1/rule + $0.60/million requests | **~$9.00** |
+| AWS Lambda | API (.NET 8, 1,024 MB, 30 s timeout) and ImageProcessor (1,024 MB, 60 s) | $0.20/million requests + $0.0000166667/GB-second; 1M requests and 400,000 GB-seconds free each month | ~$0.00 |
+| Amazon API Gateway | HTTP API, reached only through CloudFront | ~$1.33/million requests | ~$0.01–0.07 |
+| Amazon S3 | Media bucket (`raw/`, `processed/`), audit-log bucket, versioning with 30-day noncurrent retention | $0.025/GB-month; $0.005 per 1,000 PUT requests | ~$0.05–0.10 |
+| Amazon CloudFront | Images and `/api/*` behavior, `PriceClass_200` | 1 TB transfer and 10M requests free each month | $0.00 |
+| Amazon SQS, Amazon SNS | Image-processing dead-letter queue; alarm topic | 1M requests free each month | $0.00 |
+| Amazon CloudWatch | Log groups (14 days) and 7 alarms | 5 GB logs and 10 alarms free | $0.00 |
+| AWS Systems Manager Parameter Store, AWS KMS | Standard SecureString parameters encrypted with the AWS managed key | Standard parameters free; 20,000 KMS requests free | $0.00 |
+| AWS CloudTrail | Single trail: management events (free first copy) + S3 data events for the media bucket | $0.10 per 100,000 data events | < $0.05 |
+| IAM, IAM Access Analyzer (account), AWS Budgets, CloudFormation | Least-privilege roles, external-access analyzer, 1 budget, SAM stacks | Free | $0.00 |
+| Amazon ECR, AWS CodeBuild | API image for the realtime stack; ARM build of a few minutes per deploy | $0.10/GB-month; per build minute | < $0.10 |
+| **Baseline total** | | | **~$9.5/month** |
+
+#### Optional Realtime Stack (SignalR on ECS Fargate)
+
+| Component | Configuration | Unit price | Per day | Per month (24/7) |
+|---|---|---|---:|---:|
+| Application Load Balancer | 1 ALB, very low LCU usage | $0.0252/hour + LCU | ~$0.60 | ~$18.40 |
+| AWS Fargate | 1 task, ARM64, 0.25 vCPU / 0.5 GB | $0.04045/vCPU-hour + $0.00443/GB-hour | ~$0.30 | ~$9.00 |
+| Public IPv4 addresses | 2 for the ALB + 1 for the task | $0.005/hour per address | ~$0.36 | ~$10.95 |
+| CloudWatch Logs, alarm | Task logs, 1 alarm | Within free allowance | ~$0.00 | ~$0.00 |
+| **Realtime total** | | | **~$1.26** | **~$38.40** |
+
+The stack is deployed with `deploy.ps1 -Only realtime` before a demo and removed with `teardown.ps1 -Only realtime` afterwards; while it is off, chat falls back to REST.
+
+#### Total Monthly Cost of the Current Deployment
+
+All services currently deployed, with the realtime stack running 24/7:
+
+| Group | Services | Per day | Per month |
+|---|---|---:|---:|
+| Edge security | AWS WAF (1 web ACL, 4 rules) | ~$0.30 | ~$9.00 |
+| Serverless API and media | Lambda, API Gateway, S3, CloudFront, SQS, SNS, CloudWatch, SSM, KMS, CloudTrail, ECR, CodeBuild | ~$0.01 | ~$0.30–0.50 |
+| Realtime chat | ALB, Fargate, 3 public IPv4 addresses | ~$1.26 | ~$38.40 |
+| Free management services | IAM, IAM Access Analyzer, AWS Budgets, CloudFormation | $0 | $0 |
+| External platforms | Vercel Hobby, Supabase Free | $0 | $0 |
+| **Total** | | **~$1.57** | **~$47.9** |
+
+Realtime chat is about 80% of the total. Tearing it down when not demonstrating brings the total down to ~$9.5/month.
+
+#### Cost by Scenario
+
+| Scenario | Estimated cost/month | Runway on $170 credit |
+|---|---:|---|
+| Baseline only (realtime off) | ~$9.5 | ~17 months; the Free plan's validity period ends first |
+| Baseline + realtime on 5 demo days | ~$16 | ~10 months |
+| Baseline + realtime running 24/7 | ~$48 | ~3.5 months |
+| Optional: database on Amazon RDS `db.t4g.micro`, Single-AZ, 20 GB gp3 (instead of Supabase) | +$20–28 | Not needed for the current phase |
+| Vercel Hobby, Supabase Free | $0 | — |
+
+#### Actual Spending (AWS Cost Explorer)
+
+| Period | Usage cost | Main items | Paid by |
+|---|---:|---|---|
+| October 2026 | ~$0.07 | Early console tests (EC2, RDS) | Credits |
+| 1–28 November 2026 | ~$11.69 | Realtime stack since 23 Nov: ELB $3.35, public IPv4 $2.14, Fargate $1.64; AWS WAF since 17 Nov: $3.45; one-off RDS/EC2 credit activities $0.95 | Credits |
+
+Daily spending was ~$0.30/day with only WAF running (17–22 November) and ~$1.56/day once the realtime stack was on, which matches the estimates above. Nothing has been charged to a card: on the Free account plan, usage is deducted from credits, and the account is suspended instead of billed when credits run out.
+
+#### Cost Controls
+
+- AWS Budgets ($10/month) and Cost Explorer reviews; the `Project=StudentMarket` tag on resources.
+- No NAT Gateway, no RDS, no EC2 and no Lambda in a VPC in the default deployment.
+- Daily development on LocalStack instead of redeploying to AWS for every change.
+- Short log retention, S3 lifecycle rules for noncurrent versions, and CloudFront free allowances for image delivery.
+- The realtime stack is torn down when not demonstrating; the CloudFront flat-rate Free plan (WAF included at $0) can replace pay-as-you-go WAF once the account is eligible, saving ~$9/month.
+
+Credits are a temporary discount rather than a long-term operating budget. If the course requires the whole system on AWS, the database can move to Amazon RDS by changing only the connection string and VPC parameters.
 
 ### 10. Risks and Mitigations
 

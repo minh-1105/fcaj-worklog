@@ -150,17 +150,92 @@ Relational model gồm ApplicationUser, Category, Item, ItemImage, Favorite, Exc
 
 ### 9. Ước tính ngân sách
 
-Dự án là đồ án môn học, dùng **$170 credit AWS** trên gói tài khoản AWS Free; AWS Budget $10/tháng theo dõi chi tiêu. Việc chuyển host frontend sang Vercel và PostgreSQL sang Supabase loại bỏ các khoản cố định lớn nhất (Amplify và RDS).
+Dự án là đồ án môn học, dùng **$170 credit AWS** trên gói tài khoản AWS Free; budget `AWS-FreeTier-Budget` ($10/tháng) gửi email cảnh báo. Việc host frontend trên Vercel Hobby và PostgreSQL trên Supabase Free loại bỏ các khoản cố định lớn nhất (Amplify và Amazon RDS), nên hóa đơn AWS chủ yếu đến từ AWS WAF và, vào các ngày demo, stack realtime tùy chọn.
 
-| Hạng mục | Chi phí ước tính |
+Giá dưới đây là giá on-demand (USD) tại `ap-southeast-1` (Singapore); AWS WAF cho CloudFront tính phí toàn cầu (`us-east-1`). Đơn giá đã được đối chiếu với dữ liệu Cost Explorer thực tế của dự án trong tháng 11/2026.
+
+#### Giả định mức sử dụng (quy mô demo)
+
+| Chỉ số | Khối lượng giả định/tháng |
 |---|---|
-| Lambda, API Gateway, S3, CloudFront, SQS, SNS, CloudWatch, SSM (standard parameter) | ~$0–3/tháng, phần lớn nằm trong mức miễn phí |
-| AWS WAF (1 web ACL, 4 rule; gói CloudFront Free không dùng được với gói tài khoản Free) | ~$9/tháng |
-| CloudTrail (một trail, management events) | Miễn phí |
-| Stack realtime tùy chọn (ALB + Fargate + IPv4 public) | ~$1.3/ngày, chỉ tính những ngày bật khi demo |
-| Vercel Hobby, Supabase Free | $0 |
+| Người dùng hoạt động | ~200 sinh viên |
+| Request API (CloudFront → API Gateway → Lambda) | ~10.000–50.000 |
+| Ảnh upload | ~2.000 ảnh (ảnh gốc + 2 bản WebP, ~1 GB lưu trữ) |
+| Dữ liệu truyền qua CloudFront | < 10 GB |
+| Log ghi vào CloudWatch | < 1 GB (lưu 14 ngày) |
 
-Chi phí được giảm thêm bằng LocalStack, log retention ngắn, S3 lifecycle, resource tag, AWS Budgets và tắt stack realtime khi không dùng. Credit chỉ là giảm giá tạm thời, không phải ngân sách vận hành dài hạn; nếu môn học yêu cầu toàn bộ chạy trên AWS, database có thể chuyển sang Amazon RDS chỉ bằng cách đổi connection string và tham số VPC.
+#### Chi phí cơ bản hằng tháng (dịch vụ chạy thường trực)
+
+| Dịch vụ | Cấu hình | Đơn giá | Ước tính/tháng |
+|---|---|---|---:|
+| AWS WAF | 1 web ACL + 4 rule (rate limit, IP reputation, common rule set, known bad inputs) | $5/web ACL + $1/rule + $0,60/triệu request | **~$9,00** |
+| AWS Lambda | API (.NET 8, 1.024 MB, timeout 30 s) và ImageProcessor (1.024 MB, 60 s) | $0,20/triệu request + $0,0000166667/GB-giây; miễn phí 1 triệu request và 400.000 GB-giây mỗi tháng | ~$0,00 |
+| Amazon API Gateway | HTTP API, chỉ nhận request qua CloudFront | ~$1,33/triệu request | ~$0,01–0,07 |
+| Amazon S3 | Bucket ảnh (`raw/`, `processed/`), bucket audit log, versioning giữ bản cũ 30 ngày | $0,025/GB-tháng; $0,005/1.000 request PUT | ~$0,05–0,10 |
+| Amazon CloudFront | Phân phối ảnh và behavior `/api/*`, `PriceClass_200` | Miễn phí 1 TB truyền dữ liệu và 10 triệu request mỗi tháng | $0,00 |
+| Amazon SQS, Amazon SNS | Hàng đợi lỗi xử lý ảnh; topic cảnh báo | Miễn phí 1 triệu request mỗi tháng | $0,00 |
+| Amazon CloudWatch | Log group (14 ngày) và 7 alarm | Miễn phí 5 GB log và 10 alarm | $0,00 |
+| AWS Systems Manager Parameter Store, AWS KMS | Tham số SecureString standard, mã hóa bằng AWS managed key | Tham số standard miễn phí; miễn phí 20.000 request KMS | $0,00 |
+| AWS CloudTrail | Một trail: management events (bản đầu miễn phí) + S3 data events cho bucket ảnh | $0,10/100.000 data event | < $0,05 |
+| IAM, IAM Access Analyzer (account), AWS Budgets, CloudFormation | Role quyền tối thiểu, analyzer truy cập bên ngoài, 1 budget, các stack SAM | Miễn phí | $0,00 |
+| Amazon ECR, AWS CodeBuild | Image API cho stack realtime; build ARM vài phút mỗi lần deploy | $0,10/GB-tháng; tính theo phút build | < $0,10 |
+| **Tổng chi phí cơ bản** | | | **~$9,5/tháng** |
+
+#### Stack realtime tùy chọn (SignalR trên ECS Fargate)
+
+| Thành phần | Cấu hình | Đơn giá | Mỗi ngày | Mỗi tháng (24/7) |
+|---|---|---|---:|---:|
+| Application Load Balancer | 1 ALB, LCU rất thấp | $0,0252/giờ + LCU | ~$0,60 | ~$18,40 |
+| AWS Fargate | 1 task ARM64, 0,25 vCPU / 0,5 GB | $0,04045/vCPU-giờ + $0,00443/GB-giờ | ~$0,30 | ~$9,00 |
+| Địa chỉ IPv4 public | 2 của ALB + 1 của task | $0,005/giờ/địa chỉ | ~$0,36 | ~$10,95 |
+| CloudWatch Logs, alarm | Log của task, 1 alarm | Trong mức miễn phí | ~$0,00 | ~$0,00 |
+| **Tổng stack realtime** | | | **~$1,26** | **~$38,40** |
+
+Stack được bật bằng `deploy.ps1 -Only realtime` trước buổi demo và gỡ bằng `teardown.ps1 -Only realtime` ngay sau đó; khi tắt, chat tự chuyển sang REST.
+
+#### Tổng chi phí hằng tháng của hệ thống hiện tại
+
+Tất cả service đang được deploy, với stack realtime chạy 24/7:
+
+| Nhóm | Dịch vụ | Mỗi ngày | Mỗi tháng |
+|---|---|---:|---:|
+| Bảo mật biên | AWS WAF (1 web ACL, 4 rule) | ~$0,30 | ~$9,00 |
+| API serverless và xử lý ảnh | Lambda, API Gateway, S3, CloudFront, SQS, SNS, CloudWatch, SSM, KMS, CloudTrail, ECR, CodeBuild | ~$0,01 | ~$0,30–0,50 |
+| Chat realtime | ALB, Fargate, 3 địa chỉ IPv4 public | ~$1,26 | ~$38,40 |
+| Dịch vụ quản lý miễn phí | IAM, IAM Access Analyzer, AWS Budgets, CloudFormation | $0 | $0 |
+| Nền tảng bên ngoài | Vercel Hobby, Supabase Free | $0 | $0 |
+| **Tổng** | | **~$1,57** | **~$47,9** |
+
+Chat realtime chiếm khoảng 80% tổng chi phí. Gỡ stack này khi không demo thì tổng chỉ còn khoảng $9,5/tháng.
+
+#### Chi phí theo kịch bản
+
+| Kịch bản | Ước tính/tháng | Thời gian dùng được với $170 credit |
+|---|---:|---|
+| Chỉ chi phí cơ bản (tắt realtime) | ~$9,5 | ~17 tháng; thời hạn của gói Free sẽ hết trước |
+| Cơ bản + bật realtime 5 ngày demo | ~$16 | ~10 tháng |
+| Cơ bản + realtime chạy 24/7 | ~$48 | ~3,5 tháng |
+| Tùy chọn: database trên Amazon RDS `db.t4g.micro`, Single-AZ, 20 GB gp3 (thay cho Supabase) | +$20–28 | Chưa cần ở giai đoạn hiện tại |
+| Vercel Hobby, Supabase Free | $0 | — |
+
+#### Chi phí thực tế (AWS Cost Explorer)
+
+| Giai đoạn | Chi phí sử dụng | Khoản chính | Thanh toán bằng |
+|---|---:|---|---|
+| Tháng 10/2026 | ~$0,07 | Thử nghiệm ban đầu trên console (EC2, RDS) | Credit |
+| 01–28/11/2026 | ~$11,69 | Stack realtime từ 23/11: ELB $3,35, IPv4 public $2,14, Fargate $1,64; AWS WAF từ 17/11: $3,45; hoạt động nhận credit RDS/EC2 một lần $0,95 | Credit |
+
+Chi phí theo ngày khoảng $0,30/ngày khi chỉ có WAF (17–22/11) và khoảng $1,56/ngày khi bật stack realtime, khớp với ước tính ở trên. Chưa có khoản nào bị trừ vào thẻ: với gói tài khoản Free, chi phí được trừ vào credit, và khi hết credit tài khoản bị tạm ngưng thay vì bị tính tiền.
+
+#### Biện pháp kiểm soát chi phí
+
+- AWS Budgets ($10/tháng) và theo dõi Cost Explorer; gắn tag `Project=StudentMarket` cho tài nguyên.
+- Bản triển khai mặc định không dùng NAT Gateway, RDS, EC2 và không đưa Lambda vào VPC.
+- Phát triển hằng ngày bằng LocalStack thay vì deploy lên AWS cho từng thay đổi.
+- Log retention ngắn, S3 lifecycle cho bản cũ (noncurrent version), tận dụng mức miễn phí của CloudFront khi phân phối ảnh.
+- Gỡ stack realtime khi không demo; khi tài khoản đủ điều kiện, gói CloudFront flat-rate Free (đã gồm WAF, $0) có thể thay WAF trả phí, tiết kiệm ~$9/tháng.
+
+Credit chỉ là giảm giá tạm thời, không phải ngân sách vận hành dài hạn. Nếu môn học yêu cầu toàn bộ hệ thống chạy trên AWS, database có thể chuyển sang Amazon RDS chỉ bằng cách đổi connection string và tham số VPC.
 
 ### 10. Rủi ro và giảm thiểu
 
