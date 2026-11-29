@@ -6,123 +6,45 @@ chapter: false
 pre: " <b> 4.2. </b> "
 ---
 
-# Bài thu hoạch “GenAI-powered App-DB Modernization workshop”
+# Bài thu hoạch “AWS Cloud and AI Day Vietnam 2026”
+
+AWS Cloud and AI Day diễn ra vào thứ Ba, ngày 29/09/2026 tại Hà Nội, là một trong những sự kiện Cloud & AI lớn nhất năm tại Việt Nam. Tôi tham gia **Watch Party tại văn phòng AWS ở TP. Hồ Chí Minh**, nơi các phiên keynote và phiên chuyên đề được phát trực tiếp từ Hà Nội, kèm theo phần networking trực tiếp với những người làm cloud tại đây.
+
+Trang sự kiện: [AWS Cloud and AI Day Hanoi](https://aws.amazon.com/vi/events/cloud-day-hanoi/)
 
 ## Mục Đích Của Sự Kiện
 
-- Chia sẻ best practices trong thiết kế ứng dụng hiện đại
-- Giới thiệu phương pháp DDD và event-driven architecture
-- Hướng dẫn lựa chọn compute services phù hợp
-- Giới thiệu công cụ AI hỗ trợ development lifecycle
+- Giới thiệu cách Agentic AI giúp doanh nghiệp hiện đại hóa và mở rộng quy mô
+- Chia sẻ câu chuyện khách hàng và giải pháp cloud từ các kỹ sư, kiến trúc sư giải pháp của AWS
+- Tập trung vào các chủ đề: agentic AI, dữ liệu và phân tích, migration, phát triển ứng dụng hiện đại
+- Kết nối lập trình viên, người phụ trách IT/hạ tầng và các đội đang tìm hiểu chuyển đổi AI
 
-## Danh Sách Diễn Giả
+## Diễn Giả Keynote
 
-- **Jignesh Shah** - Director, Open Source Databases
-- **Erica Liu** - Sr. GTM Specialist, AppMod
-- **Fabrianne Effendi** - Assc. Specialist SA, Serverless Amazon Web Services
+- **H.E. Hoàng Minh** – Thứ trưởng Bộ Khoa học và Công nghệ
+- **H.E. Jennifer Wicks** – Đại sứ Hoa Kỳ tại Việt Nam
+- **Dr. Werner Vogels** – CTO, Amazon.com
+- **Eric Yeo** – Country General Manager Malaysia, Vietnam, Indochina, AWS
+- **Mai Le** – Director of Product Management, Katalon
+- **Dr. Jens Lottner** – CEO, Techcombank
 
 ## Nội Dung Nổi Bật
 
-### Đưa ra các ảnh hưởng tiêu cực của kiến trúc ứng dụng cũ
-
-- Thời gian release sản phẩm lâu → Mất doanh thu/bỏ lỡ cơ hội
-- Hoạt động kém hiệu quả → Mất năng suất, tốn kém chi phí
-- Không tuân thủ các quy định về bảo mật → Mất an ninh, uy tín
-
-### Chuyển đổi sang kiến trúc ứng dụng mới - Microservice Architecture
-
-Chuyển đổi thành hệ thống modular – từng chức năng là một **dịch vụ độc lập** giao tiếp với nhau qua **sự kiện** với 3 trụ cột cốt lõi:
-
-- **Queue Management**: Xử lý tác vụ bất đồng bộ
-- **Caching Strategy:** Tối ưu performance
-- **Message Handling:** Giao tiếp linh hoạt giữa services
-
-### Domain-Driven Design (DDD)
-
-- **Phương pháp 4 bước**: Xác định domain events → sắp xếp timeline → identify actors → xác định bounded contexts
-- **Case study bookstore**: Minh họa cách áp dụng DDD thực tế
-- **Context mapping**: 7 patterns tích hợp bounded contexts
-
-### Event-Driven Architecture
-
-- **3 patterns tích hợp**: Publish/Subscribe, Point-to-point, Streaming
-- **Lợi ích**: Loose coupling, scalability, resilience
-- **So sánh sync vs async**: Hiểu rõ trade-offs (sự đánh đổi)
-
-### Compute Evolution
-
-- **Shared Responsibility Model**: Từ EC2 → ECS → Fargate → Lambda
-- **Serverless benefits**: No server management, auto-scaling, pay-for-value
-- **Functions vs Containers**: Criteria lựa chọn phù hợp
-
-### Amazon Q Developer
-
-- **SDLC automation**: Từ planning đến maintenance
-- **Code transformation**: Java upgrade, .NET modernization
-- **AWS Transform agents**: VMware, Mainframe, .NET migration
+- **Keynote “Why not make every idea possible?”:** cách AWS trang bị công cụ, tài nguyên cho người xây dựng và dùng hệ thống agentic để hỗ trợ lập trình viên, hiện đại hóa workload và bảo mật cho tổ chức.
+- **Các phiên chuyên đề:** hơn 30 phiên về AI, dữ liệu và phân tích, migration, ứng dụng hiện đại, kèm câu chuyện thực tế từ khách hàng.
+- **Expo và demo:** demo kỹ thuật, Startup Zone (Fintech, AI, Commerce) và Developer Community Zone.
+- **8-Bit Agents Activation:** xây dựng và triển khai AI agent trong vài phút, xem agent tự giải các thử thách.
 
 ## Những Gì Học Được
 
-### Tư Duy Thiết Kế
-
-- **Business-first approach**: Luôn bắt đầu từ business domain, không phải technology
-- **Ubiquitous language**: Importance của common vocabulary giữa business và tech teams
-- **Bounded contexts**: Cách identify và manage complexity trong large systems
-
-### Kiến Trúc Kỹ Thuật
-
-- **Event storming technique**: Phương pháp thực tế để mô hình hóa quy trình kinh doanh
-- Sử dụng **Event-driven communication** thay vì synchronous calls
-- **Integration patterns**: Hiểu khi nào dùng sync, async, pub/sub, streaming
-- **Compute spectrum**: Criteria chọn từ VM → containers → serverless
-
-### Chiến Lược Hiện Đại Hóa
-
-- **Phased approach**: Không rush, phải có roadmap rõ ràng
-- **7Rs framework**: Nhiều con đường khác nhau tùy thuộc vào đặc điểm của mỗi ứng dụng
-- **ROI measurement**: Cost reduction + business agility
-
-## Ứng Dụng Vào Công Việc
-
-- **Áp dụng DDD** cho project hiện tại: Event storming sessions với business team
-- **Refactor microservices**: Sử dụng bounded contexts để identify service boundaries
-- **Implement event-driven patterns**: Thay thế một số sync calls bằng async messaging
-- **Serverless adoption**: Pilot AWS Lambda cho một số use cases phù hợp
-- **Try Amazon Q Developer**: Integrate vào development workflow để boost productivity
+- Agentic AI đang chuyển từ chatbot đơn giản sang các hệ thống có thể tự lập kế hoạch và hành động.
+- Hiện đại hóa workload và nền tảng dữ liệu là bước đầu tiên trước khi áp dụng AI ở quy mô lớn.
+- Bảo mật và quản trị cần được tính đến ngay từ đầu trong mọi dự án AI.
 
 ## Trải nghiệm trong event
 
-Tham gia workshop **“GenAI-powered App-DB Modernization”** là một trải nghiệm rất bổ ích, giúp tôi có cái nhìn toàn diện về cách hiện đại hóa ứng dụng và cơ sở dữ liệu bằng các phương pháp và công cụ hiện đại. Một số trải nghiệm nổi bật:
-
-### Học hỏi từ các diễn giả có chuyên môn cao
-
-- Các diễn giả đến từ AWS và các tổ chức công nghệ lớn đã chia sẻ **best practices** trong thiết kế ứng dụng hiện đại.
-- Qua các case study thực tế, tôi hiểu rõ hơn cách áp dụng **Domain-Driven Design (DDD)** và **Event-Driven Architecture** vào các project lớn.
-
-### Trải nghiệm kỹ thuật thực tế
-
-- Tham gia các phiên trình bày về **event storming** giúp tôi hình dung cách **mô hình hóa quy trình kinh doanh** thành các domain events.
-- Học cách **phân tách microservices** và xác định **bounded contexts** để quản lý sự phức tạp của hệ thống lớn.
-- Hiểu rõ trade-offs giữa **synchronous và asynchronous communication** cũng như các pattern tích hợp như **pub/sub, point-to-point, streaming**.
-
-### Ứng dụng công cụ hiện đại
-
-- Trực tiếp tìm hiểu về **Amazon Q Developer**, công cụ AI hỗ trợ SDLC từ lập kế hoạch đến maintenance.
-- Học cách **tự động hóa code transformation** và pilot serverless với **AWS Lambda**, từ đó nâng cao năng suất phát triển.
-
-### Kết nối và trao đổi
-
-- Workshop tạo cơ hội trao đổi trực tiếp với các chuyên gia, đồng nghiệp và team business, giúp **nâng cao ngôn ngữ chung (ubiquitous language)** giữa business và tech.
-- Qua các ví dụ thực tế, tôi nhận ra tầm quan trọng của **business-first approach**, luôn bắt đầu từ nhu cầu kinh doanh thay vì chỉ tập trung vào công nghệ.
-
-### Bài học rút ra
-
-- Việc áp dụng DDD và event-driven patterns giúp giảm **coupling**, tăng **scalability** và **resilience** cho hệ thống.
-- Chiến lược hiện đại hóa cần **phased approach** và đo lường **ROI**, không nên vội vàng chuyển đổi toàn bộ hệ thống.
-- Các công cụ AI như Amazon Q Developer có thể **boost productivity** nếu được tích hợp vào workflow phát triển hiện tại.
+Cá nhân tôi thấy sự kiện rất hay. Dù ở TP. Hồ Chí Minh, nhờ watch party tôi vẫn theo dõi trực tiếp các keynote từ Hà Nội, và được nghe Dr. Werner Vogels chia sẻ là điểm nhấn đáng nhớ. Đây cũng là dịp tốt để làm quen thêm những người đang làm việc với AWS tại thành phố.
 
 ### Một số hình ảnh khi tham gia sự kiện
 
-- Thêm các hình ảnh của các bạn tại đây
-
-> Tổng thể, sự kiện không chỉ cung cấp kiến thức kỹ thuật mà còn giúp tôi thay đổi cách tư duy về thiết kế ứng dụng, hiện đại hóa hệ thống và phối hợp hiệu quả hơn giữa các team.
+![Tham gia Watch Party AWS Cloud & AI Day, 29/09/2026](/images/4-EventParticipated/event2/29-09.jpg)
