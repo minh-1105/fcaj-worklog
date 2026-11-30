@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 4. </b> "
 ---
 
-Trong quá trình thực tập, em đã tham gia 2 events, với mỗi event là một trải nghiệm đáng nhớ với những kiến thức mới, hay và bổ ích, cùng với đó là nhứng món quà và những khoảnh khắc rất tuyệt vời.
+Trong quá trình thực tập, em đã tham gia 3 events, với mỗi event là một trải nghiệm đáng nhớ với những kiến thức mới, hay và bổ ích, cùng với đó là nhứng món quà và những khoảnh khắc rất tuyệt vời.
 
 ### [Event 1](4.1-Event1/)
 
@@ -23,6 +23,16 @@ Trong quá trình thực tập, em đã tham gia 2 events, với mỗi event là
 &emsp;**Tên sự kiện:** AWS Cloud & AI Day Vietnam 2026 — Watch Party tại TP. Hồ Chí Minh
 
 &emsp;**Thời gian:** 09:00 ngày 29/09/2026
+
+&emsp;**Địa điểm:** Tầng 26, tòa nhà Bitexco, số 02 đường Hải Triều, phường Sài Gòn, thành phố Hồ Chí Minh
+
+&emsp;**Vai trò trong sự kiện:** Người tham dự
+
+### [Event 3](4.3-Event3/)
+
+&emsp;**Tên sự kiện:** Cloud Mastery
+
+&emsp;**Thời gian:** 09:00 ngày 14/11/2026
 
 &emsp;**Địa điểm:** Tầng 26, tòa nhà Bitexco, số 02 đường Hải Triều, phường Sài Gòn, thành phố Hồ Chí Minh
 
