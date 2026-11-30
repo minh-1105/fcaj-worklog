@@ -6,16 +6,16 @@ chapter: false
 pre: " <b> 3. </b> "
 ---
 
-Tại đây sẽ là phần liệt kê, giới thiệu các blogs mà các bạn đã đăng trên [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj). Ví dụ:
+Tại đây là danh sách các blog mình đã đăng trên [AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj). Ba bài viết nối tiếp nhau thành một series: chatbot RAG, kết nối công cụ cho AI agent, rồi quản lý hạ tầng bằng Terraform.
 
-### [Blog 1 - SESSION POLICIES TRONG AMAZON EKS POD IDENTITY](3.1-Blog1/)
+### [Blog 1 - Chatbot RAG trên AWS: hỏi tài liệu nội bộ, trả lời kèm nguồn](3.1-Blog1/)
 
-Blog này giới thiệu Amazon EKS Pod Identity vừa bổ sung tính năng session policies, cho phép bạn thu hẹp quyền IAM một cách linh hoạt và chính xác cho từng pod mà không cần tạo thêm nhiều IAM roles riêng biệt. Đây là bước tiến quan trọng giúp áp dụng nguyên tắc least privilege hiệu quả hơn trong môi trường Kubernetes quy mô lớn.
+Blog này trình bày kiến trúc chatbot RAG trên Amazon Bedrock để hỏi đáp tài liệu nội bộ và trả lời kèm nguồn trích dẫn. Bài viết đi qua luồng nạp tài liệu (S3, EventBridge, Lambda, Bedrock Knowledge Base), luồng hỏi đáp (CloudFront, WAF, API Gateway, Lambda, RetrieveAndGenerate, DynamoDB), phân quyền tài liệu với Cognito và những gì cần theo dõi khi đưa vào sử dụng thật.
 
-### [Blog 2 - ...](3.2-Blog2/)
+### [Blog 2 - Kết nối MCP tool cho AI agent doanh nghiệp trên AWS: chọn cách nào?](3.2-Blog2/)
 
-Blog này giới thiệu Amazon EKS Pod Identity vừa bổ sung tính năng session policies, cho phép bạn thu hẹp quyền IAM một cách linh hoạt và chính xác cho từng pod mà không cần tạo thêm nhiều IAM roles riêng biệt. Đây là bước tiến quan trọng giúp áp dụng nguyên tắc least privilege hiệu quả hơn trong môi trường Kubernetes quy mô lớn.
+Blog này giải thích cách cho AI agent sử dụng công cụ nghiệp vụ qua MCP và Amazon Bedrock AgentCore Gateway. Bài viết so sánh ba cách xây dựng lớp agent (Bedrock Agents với RETURN_CONTROL, Responses API gọi tool phía máy chủ, và agent tự xây trên AgentCore Runtime), đồng thời trình bày cách kiểm soát hành động bằng xác thực chiều vào/chiều ra và AgentCore Policy.
 
-### [Blog 3 - ...](3.3-Blog3/)
+### [Blog 3 - Dựng chatbot RAG trên AWS bằng Terraform: từ sơ đồ đến hạ tầng có thể triển khai lại](3.3-Blog3/)
 
-Blog này giới thiệu Amazon EKS Pod Identity vừa bổ sung tính năng session policies, cho phép bạn thu hẹp quyền IAM một cách linh hoạt và chính xác cho từng pod mà không cần tạo thêm nhiều IAM roles riêng biệt. Đây là bước tiến quan trọng giúp áp dụng nguyên tắc least privilege hiệu quả hơn trong môi trường Kubernetes quy mô lớn.
+Blog này chuyển kiến trúc chatbot RAG sang Terraform, chia thành sáu module, dùng state chung trên S3 có khóa. Bài viết mô tả pipeline GitHub Actions dùng OIDC, tách role plan/apply và phê duyệt khi lên prod, cùng các điểm dễ bỏ sót như trạng thái ingestion, số chiều vector index, WAF tại us-east-1 và xử lý drift.
