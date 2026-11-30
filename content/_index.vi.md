@@ -27,7 +27,7 @@ chapter: false
 
 &emsp; **Thời gian thực tập:** Từ ngày 14/09/2026 đến ngày 14/12/2026
 
-![Ảnh đại diện của bạn](/images/avatar.png)
+![Tham gia Watch Party AWS Cloud & AI Day, 29/09/2026](/images/4-EventParticipated/event2/29-09.jpg)
 
 ## Nội dung báo cáo
 

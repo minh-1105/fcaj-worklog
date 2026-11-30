@@ -28,7 +28,7 @@ chapter: false
 
 &emsp; **Internship Duration:** From 14/09/2026 to 14/12/2026
 
-![Your profile picture](/images/avatar.png)
+![At the AWS Cloud & AI Day Watch Party, 29/09/2026](/images/4-EventParticipated/event2/29-09.jpg)
 
 ## Report Content
 
