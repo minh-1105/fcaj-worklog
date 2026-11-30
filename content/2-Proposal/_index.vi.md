@@ -66,7 +66,7 @@ Cổng thanh toán trực tuyến, đề xuất sản phẩm, analytics và chuy
 
 ### 4. Kiến trúc giải pháp
 
-![Kiến trúc AWS của Student Market](/images/2-Proposal/architecture.png)
+![Kiến trúc AWS của Student Market](/images/2-Proposal/architecture-clean.png)
 
 Dịch vụ cấp tài khoản: AWS CloudTrail (management events ở mọi Region), IAM Access Analyzer, AWS Budgets và Cost Explorer. Toàn bộ tài nguyên AWS được định nghĩa bằng AWS SAM/CloudFormation ở Region Asia Pacific (Singapore), trừ web ACL của WAF bắt buộc tạo ở US East (N. Virginia).
 

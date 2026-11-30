@@ -66,7 +66,7 @@ Online payment gateways, product recommendations, analytics, and migrating the d
 
 ### 4. Solution Architecture
 
-![Student Market AWS architecture](/images/2-Proposal/architecture.png)
+![Student Market AWS architecture](/images/2-Proposal/architecture-clean.png)
 
 Account-level services: AWS CloudTrail (management events in all Regions), IAM Access Analyzer, AWS Budgets, and Cost Explorer. All AWS resources are defined with AWS SAM/CloudFormation in the Asia Pacific (Singapore) Region, except the WAF web ACL, which must be created in US East (N. Virginia).
 
