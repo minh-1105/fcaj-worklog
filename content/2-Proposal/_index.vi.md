@@ -60,9 +60,9 @@ Nền tảng áp dụng thiết kế cloud-native và tiết kiệm chi phí. Th
 9. Health check, structured logging, validation và phản hồi lỗi thống nhất.
 10. Giao diện responsive hỗ trợ tiếng Việt và tiếng Anh, kèm trang chính sách.
 
-#### Phạm vi mở rộng
+<!--#### Phạm vi mở rộng
 
-Cổng thanh toán trực tuyến, đề xuất sản phẩm, analytics và chuyển database sang Amazon RDS (nếu môn học yêu cầu toàn bộ chạy trên AWS) thuộc các giai đoạn sau.
+Cổng thanh toán trực tuyến, đề xuất sản phẩm, analytics và chuyển database sang Amazon RDS (nếu môn học yêu cầu toàn bộ chạy trên AWS) thuộc các giai đoạn sau.-->
 
 ### 4. Kiến trúc giải pháp
 

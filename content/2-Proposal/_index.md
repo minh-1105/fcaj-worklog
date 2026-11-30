@@ -60,9 +60,9 @@ The platform follows a cloud-native, cost-aware design. Request-driven component
 9. Health checks, structured logging, validation, and consistent error responses.
 10. A responsive interface supporting Vietnamese and English, plus policy pages.
 
-#### Extended Scope
+<!--#### Extended Scope
 
-Online payment gateways, product recommendations, analytics, and migrating the database to Amazon RDS (if the course requires everything to run on AWS) are left for later phases.
+Online payment gateways, product recommendations, analytics, and migrating the database to Amazon RDS (if the course requires everything to run on AWS) are left for later phases.-->
 
 ### 4. Solution Architecture
 
